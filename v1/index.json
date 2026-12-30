@@ -1,6 +1,6 @@
 {
  "format": 1,
- "version": 1,
+ "version": 4,
  "updatedAt": "2026-12-30",
  "sources": {
   "romhackingcom": {
@@ -29,24 +29,24 @@
  "files": {
   "gba": {
    "path": "hacks/gba.json",
-   "version": 1,
-   "sha256": "3713e45a95033696f90d3a6ca03b29464ffab93173076ad34f7a25195f8b0e77",
-   "bytes": 474331,
-   "count": 527
+   "version": 4,
+   "sha256": "315a48f2d6f0ee2fad34dc176d7f8bf5bc06c8a9a44c5da6d7b147ae55e2ff44",
+   "bytes": 534333,
+   "count": 568
   },
   "snes": {
    "path": "hacks/snes.json",
-   "version": 1,
-   "sha256": "2dc1279b3ebb61eb0e6114abb952656f50d1d89bbc100d00afd87aa1a25a8dcb",
-   "bytes": 2617589,
-   "count": 3680
+   "version": 4,
+   "sha256": "484210b617c7193aee56c87157f102911d911cc2fe2157905ef6582270c187bb",
+   "bytes": 2757911,
+   "count": 3867
   },
   "n64": {
    "path": "hacks/n64.json",
-   "version": 1,
-   "sha256": "ad9aa4cac491fda462f25e3462cb19b1bdbb7f8c525eed6a784c6928ad2ccf37",
-   "bytes": 2565104,
-   "count": 3057
+   "version": 4,
+   "sha256": "968c4895ae3e7eb94dcabd1be6cf05f74bb39795ff62d6b6b15806fc668433c4",
+   "bytes": 2602094,
+   "count": 3082
   }
  },
  "lists": {}

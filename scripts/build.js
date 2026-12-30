@@ -8,7 +8,8 @@ const SOURCES = require("./sources.js");
 const SMW = "b19ed489", SMW_TITLE = "Super Mario World";
 const today = process.env.CATALOGUE_DATE || new Date().toISOString().slice(0, 10);
 
-const roms = new Map(readJson("sources/no-intro.json", { records: [] }).records.map((r) => [r.id, r.name]));
+const releases = readJson("sources/no-intro.json", { records: [] }).records;
+const roms = new Map(releases.map((r) => [r.id, r.name]));
 const clean = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === null || o[k] === "" || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; return o; };
 const text = (s) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
 const link = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : undefined; } catch (e) { return undefined; } };
@@ -41,25 +42,58 @@ for (const h of readJson("sources/smwcentral.json", { records: [] }).records) {
     exits: h.exits || undefined, demo: h.demo, warnings: h.warnings, mature: (h.warnings || []).some((w) => /sexual|suggestive/.test(w)) || undefined, base: base("snes", SMW_TITLE, [SMW]),
     versions: [{ name: text(h.version), patch: { url: link(h.url), archive: "zip" }, base: [SMW] }], sources: [{ id: "smwcentral", page }] });
 }
-{ // RAPatches: files with the same RetroAchievements number are versions of one hack
-  const groups = new Map();
+/** The archive's folder ("LoZ - Ocarina of Time") -> the No-Intro title most patches in it are for. */
+const folders = new Map();
+/** "Densha de Go! 64 (Japan) (En) (v1.03)": the one release with exactly that title and region, or nothing. */
+const byName = new Map();
+for (const r of releases) if (!r.also && r.order !== "v64") byName.set(`${r.id.split("/")[0]}|${r.name}`, r.id.split("/")[1]);
+const namedBase = (system, member) => { const m = /^(.*?\([^()]*\))/.exec(String(member || "").split("/").pop()); return m ? byName.get(`${system}|${m[1]}`) : undefined; };
+{
+  const votes = {};
+  for (const f of readJson("sources/rapatches.json", { records: [] }).records) if (f.game && f.kind !== "translation") for (const p of f.patches) {
+    const t = gameTitle(roms.get(`${f.system}/${p.base}`)); if (!t) continue;
+    const v = (votes[f.system + "|" + f.game] = votes[f.system + "|" + f.game] || {}); v[t] = (v[t] || 0) + 1;
+  }
+  for (const [k, v] of Object.entries(votes)) folders.set(k, Object.entries(v).sort((a, b) => b[1] - a[1])[0][0]);
+}
+/** Two file names for one hack: "SM64-BeyondCursedMirror" and "SM64-BeyondtheCursedMirror". */
+function alike(a, b) {
+  const tail = (n) => plain(n.includes("-") ? n.slice(n.indexOf("-") + 1) : n), x = tail(a), y = tail(b);
+  if (plain(a).endsWith(y) || plain(b).endsWith(x)) return true;
+  const pairs = (t) => new Set([...t].slice(1).map((c, i) => t[i] + c)), p = pairs(x), q = pairs(y);
+  return (2 * [...p].filter((c) => q.has(c)).length) / (p.size + q.size || 1) > 0.7;
+}
+{ // RAPatches. Its number is a RetroAchievements game: a hack with its own page there, or the original, whose number every
+  // translation and fix of it carries. So files are versions of one hack only with the same kind, game and nearly the same name.
+  const groups = new Map(), taken = new Set();
   for (const f of readJson("sources/rapatches.json", { records: [] }).records) {
     if (!f.patches.length) continue;
-    const k = f.ra ? `ra:${f.ra}` : `rap:${f.system}-${slug(f.name)}`;
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(f);
+    const spot = [f.system, f.ra || "", f.folder, f.game || ""].join("|");
+    let g = [...(groups.get(spot) || [])].find((x) => f.ra && (f.kind === "translation" || alike(x[0].name, f.name)));
+    if (!g) { g = []; if (!groups.has(spot)) groups.set(spot, []); groups.get(spot).push(g); }
+    g.push(f);
   }
-  for (const [id, files] of groups) {
+  const named = [];
+  for (const g of [...groups.values()].flat()) {
+    const f = g[0], more = f.kind === "translation" && f.game ? slug(f.game) : slug(f.name);
+    let id = !f.ra ? `rap:${f.system}-${slug(f.name)}` : f.folder === "Hacks" && !taken.has(`ra:${f.ra}`) ? `ra:${f.ra}` : `ra:${f.ra}-${more}`;
+    for (let n = 2, was = id; taken.has(id); n++) id = `${was}-${n}`;
+    taken.add(id); named.push([id, g]);
+  }
+  for (const [id, files] of named) {
     const f = files[0], versions = [], translation = f.kind === "translation";
-    const crcs = files.flatMap((x) => x.patches.map((p) => p.base)).filter(Boolean);
+    const crcs = files.flatMap((x) => x.patches.map((p) => p.base || namedBase(x.system, p.member || x.path))).filter(Boolean);
     const original = gameTitle(crcs.map((c) => roms.get(`${f.system}/${c}`)).find(Boolean));
-    const game = translation || !f.game ? original : f.game;
+    const game = translation || !f.game ? original : f.game, proper = translation ? original : folders.get(f.system + "|" + f.game) || game;
     const short = f.name.split("-")[0], said = [];
     for (const x of files) for (const p of x.patches) {
       const zip = /\.zip$/i.test(x.path), n = patchName(p.member || x.path, game, short);
       said.push(n);
+      // an IPS or xdelta patch doesn't say what it fits: take it from the same patch as a BPS beside it, or from its name
+      const stem = (m) => String(m).toLowerCase().replace(/\.[^.]+$/, ""), twin = p.base ? undefined : x.patches.find((o) => o.base && stem(o.member) === stem(p.member));
+      const by = p.base || twin ? undefined : namedBase(f.system, p.member || x.path);
       versions.push({ name: n.version, patch: clean({ url: "https://raw.githubusercontent.com/RetroAchievements/RAPatches/main/" + x.path.split("/").map(encodeURIComponent).join("/"), format: p.format, archive: zip ? "zip" : undefined, member: zip ? p.member : undefined }),
-        base: p.base ? [p.base] : undefined, result: p.crc32 ? { crc32: p.crc32, size: p.size } : undefined });
+        base: p.base || twin || by ? [p.base || (twin && twin.base) || by] : undefined, baseBy: by ? "name" : undefined, result: p.crc32 ? { crc32: p.crc32, size: p.size } : undefined });
     }
     versions.sort((a, b) => (b.name || "").localeCompare(a.name || "", "en", { numeric: true }));
     const lang = translation ? files.map((x) => x.game).find(Boolean) : undefined;
@@ -67,7 +101,7 @@ for (const h of readJson("sources/smwcentral.json", { records: [] }).records) {
     if (f.kind === "improvement" && game && !plain(title).includes(plain(game))) title = `${game}: ${title}`;
     const authors = [...new Set(said.flatMap((n) => (n.author || "").split(/\s*,\s*/)).filter((a) => a && !/^(unknown|various|hack|aftermarket|demo|beta|final|fix(ed)?|.*(MSU-1|OST|edition|version|update).*)$/i.test(a)))].slice(0, 6);
     const page = f.ra ? `https://retroachievements.org/game/${f.ra}` : "https://github.com/RetroAchievements/RAPatches/tree/main/" + f.path.split("/").slice(0, -1).map(encodeURIComponent).join("/");
-    add(f.system, { id, title, kind: f.kind, language: lang, authors, page, base: base(f.system, game || said[0].title || nameFrom(f.name), crcs), versions, sources: [{ id: "rapatches", page }] });
+    add(f.system, { id, title, kind: f.kind, language: lang, authors, page, base: base(f.system, proper || said[0].title || nameFrom(f.name), crcs), versions, sources: [{ id: "rapatches", page }] });
   }
 }
 /** "17530-PokemonUnbound.zip" -> "Pokemon Unbound" */
@@ -140,6 +174,26 @@ function merge(list) {
   return out.sort(byId);
 }
 
+/** A patch for an already patched game: say which hack that is. */
+function nameHackBases(records) {
+  const made = new Map();
+  for (const r of records) for (const v of r.versions) if (v.result && v.result.crc32 && !made.has(v.result.crc32)) made.set(v.result.crc32, { id: r.id, name: v.name && !r.title.includes(v.name) ? `${r.title} ${v.name}` : r.title });
+  for (const r of records) for (const x of r.base.roms || []) { const h = !x.name && made.get(x.crc32); if (h) { x.name = h.name; x.hack = h.id; } }
+}
+/** Every No-Intro release of each game that a record changes: { title: [{ name, crc32, order }] } */
+function gamesOf(system, records) {
+  const s = systems[system], mine = releases.filter((r) => r.id.startsWith(system + "/") && !r.also), out = {};
+  const byTitle = new Map(), byCode = new Map(), push = (m, k, r) => { if (!m.has(k)) m.set(k, []); m.get(k).push(r); };
+  const code = (r) => (s.code && r.serial ? r.serial.slice(...s.code) : null);
+  for (const r of mine) { push(byTitle, gameTitle(r.name), r); if (code(r)) push(byCode, code(r), r); }
+  for (const t of [...new Set(records.map((r) => r.base.title))].sort()) {
+    const own = [t, ...((s.same || {})[t] || [])].flatMap((x) => byTitle.get(x) || []), set = new Set(own);
+    for (const c of new Set(own.map(code).filter(Boolean))) for (const r of byCode.get(c)) if (!/\((Unl|Pirate|Aftermarket|Homebrew|Program)\)/.test(r.name) && !(s.not || []).some((x) => gameTitle(r.name) === x)) set.add(r);
+    if (set.size) out[t] = [...set].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : byId(a, b))).map((r) => clean({ name: r.name, crc32: r.id.split("/")[1], order: r.order }));
+  }
+  return out;
+}
+
 const prev = readJson("v1/index.json", { version: 0, files: {}, lists: {} });
 const index = { format: 1, version: prev.version || 0, updatedAt: prev.updatedAt || today, sources: SOURCES, files: {}, lists: {} };
 const entry = (rel, old, more) => { const b = fs.readFileSync(path.join(ROOT, "v1", rel)), s = sha256(b); return { path: rel, version: old && old.sha256 === s ? old.version : ((old && old.version) || 0) + 1, sha256: s, bytes: b.length, ...more }; };
@@ -147,7 +201,8 @@ const ids = new Map();
 for (const system of Object.keys(systems)) {
   const records = merge(all.filter((r) => r.system === system)).map(({ system: _, ...r }) => r);
   for (const r of records) ids.set(r.id, system);
-  writeRecords(`v1/hacks/${system}.json`, { format: 1, system }, records);
+  nameHackBases(records);
+  writeRecords(`v1/hacks/${system}.json`, { format: 1, system, games: gamesOf(system, records) }, records);
   index.files[system] = entry(`hacks/${system}.json`, prev.files[system], { count: records.length });
 }
 fs.mkdirSync(path.join(ROOT, "v1/lists"), { recursive: true });

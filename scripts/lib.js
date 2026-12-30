@@ -55,6 +55,12 @@ function unzip(buf, max = 128 * 1024 * 1024) {
   return out;
 }
 
+/** The format by a patch's first bytes, or null. */
+function realFormat(d) {
+  const m = d.subarray(0, 5).toString("latin1");
+  return m === "PATCH" ? "ips" : m.startsWith("BPS1") ? "bps" : m.startsWith("UPS1") ? "ups" : m.startsWith("\u00d6\u00c3\u00c4") ? "xdelta" : null;
+}
+
 /** What a patch says about itself: BPS and UPS end with the CRC32 of the original and of the result. */
 function patchFacts(format, d) {
   const magic = d.subarray(0, 4).toString("latin1");
@@ -86,4 +92,4 @@ function parseDat(text) {
   }
   return games;
 }
-module.exports = { ROOT, UA, sleep, sha256, hex8, getJson, readJson, writeRecords, byId, formatOf, unzip, patchFacts, parseDat };
+module.exports = { ROOT, UA, sleep, sha256, hex8, getJson, readJson, writeRecords, byId, formatOf, realFormat, unzip, patchFacts, parseDat };

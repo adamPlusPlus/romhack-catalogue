@@ -23,7 +23,7 @@ jobs:
           node scripts/import-romhackingcom.js || echo "::warning::Romhacking.com kept as it was"
           node scripts/import-smwcentral.js || echo "::warning::SMW Central kept as it was"
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/libretro/libretro-database.git /tmp/libretro
-          git -C /tmp/libretro sparse-checkout set metadat/hacks metadat/no-intro
+          git -C /tmp/libretro sparse-checkout set metadat/hacks metadat/no-intro metadat/homebrew metadat/libretro-dats
           node scripts/import-libretro.js /tmp/libretro || echo "::warning::libretro kept as it was"
           git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/RetroAchievements/RAPatches.git /tmp/rapatches
           node scripts/import-rapatches.js /tmp/rapatches || echo "::warning::RAPatches kept as it was"

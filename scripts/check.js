@@ -11,6 +11,7 @@ const file = (e) => { const b = fs.readFileSync(path.join(ROOT, "v1", e.path)); 
 for (const [system, e] of Object.entries(index.files)) {
   const d = file(e);
   if (d.system !== system || d.records.length !== e.count) bad.push(e.path + ": wrong system or count");
+  for (const [t, l] of Object.entries(d.games || {})) if (!l.length || l.some((x) => !x.name || !hex(x.crc32, 8))) bad.push(`${e.path}: games, ${t}`);
   for (const r of d.records) {
     const say = (m) => bad.push(`${r.id}: ${m}`);
     if (ids.has(r.id)) say("twice"); ids.set(r.id, system);

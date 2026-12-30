@@ -4,11 +4,11 @@
 //   node scripts/import-rapatches.js <a clone, blobless is enough>
 // A file seen before (same git blob) is not read again.
 const { execFileSync, spawn } = require("child_process");
-const { readJson, writeRecords, byId, unzip, formatOf, patchFacts } = require("./lib.js");
+const { readJson, writeRecords, byId, unzip, formatOf, realFormat, patchFacts } = require("./lib.js");
 const systems = require("./systems.js");
 const dir = process.argv[2];
 if (!dir) { console.error("usage: import-rapatches.js <clone>"); process.exit(2); }
-const VERSION = 1; // raise it to read every file again
+const VERSION = 2; // raise it to read every file again
 const KINDS = { Hacks: "hack", Cosmetic: "hack", Translation: "translation", Fix: "improvement", Improvement: "improvement", "MSU-1": "improvement" };
 
 /** git cat-file --batch, one file at a time */
@@ -32,8 +32,9 @@ function look(name, data) {
   const patches = [];
   for (const f of files) {
     const format = formatOf(f.name); if (!format || /(^|\/)(__MACOSX|\._)/.test(f.name)) continue;
-    const facts = patchFacts(format, f.data());
-    if (facts) patches.push({ member: own ? undefined : f.name, format, ...facts });
+    const d = f.data(), real = realFormat(d) || format; // a few carry another kind's extension
+    const facts = patchFacts(real, d);
+    if (facts) patches.push({ member: own ? undefined : f.name, format: real, ...facts });
   }
   return patches;
 }
