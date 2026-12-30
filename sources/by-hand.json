@@ -1,0 +1,4 @@
+{"source":"byhand","records":[
+{"id":"hand:pokemon-clover","system":"gba","title":"Pokemon Clover","kind":"hack","page":"https://poclo.net/download","base":{"title":"Pokemon - FireRed Version","roms":[{"name":"Pokemon - FireRed Version (USA, Europe)","crc32":"dd88761c"}]},"versions":[{"name":"1.3.3","result":{"crc32":"32a408cc"}}],"with":"libretro:9104cd79"},
+{"id":"hand:pokemon-unbound","system":"gba","title":"Pokemon Unbound","kind":"hack","page":"https://www.pokecommunity.com/showthread.php?t=382178","base":{"title":"Pokemon - FireRed Version","roms":[{"name":"Pokemon - FireRed Version (USA, Europe)","crc32":"dd88761c"}]},"versions":[{"name":"2.0.3.2","result":{"crc32":"511a16d2"}}],"with":"ra:17530"}
+]}

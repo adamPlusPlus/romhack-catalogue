@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "version": 1,
+ "updatedAt": "2026-12-30",
+ "sources": {
+  "romhackingcom": {
+   "name": "Romhacking.com",
+   "url": "https://romhacking.com"
+  },
+  "smwcentral": {
+   "name": "SMW Central",
+   "url": "https://www.smwcentral.net"
+  },
+  "rapatches": {
+   "name": "RetroAchievements RAPatches",
+   "url": "https://github.com/RetroAchievements/RAPatches"
+  },
+  "byhand": {
+   "name": "Added by hand",
+   "url": "https://github.com/adamPlusPlus/romhack-catalogue",
+   "licence": "CC-BY-SA-4.0"
+  },
+  "libretro": {
+   "name": "libretro-database",
+   "url": "https://github.com/libretro/libretro-database",
+   "licence": "CC-BY-SA-4.0"
+  }
+ },
+ "files": {
+  "gba": {
+   "path": "hacks/gba.json",
+   "version": 1,
+   "sha256": "3713e45a95033696f90d3a6ca03b29464ffab93173076ad34f7a25195f8b0e77",
+   "bytes": 474331,
+   "count": 527
+  },
+  "snes": {
+   "path": "hacks/snes.json",
+   "version": 1,
+   "sha256": "2dc1279b3ebb61eb0e6114abb952656f50d1d89bbc100d00afd87aa1a25a8dcb",
+   "bytes": 2617589,
+   "count": 3680
+  },
+  "n64": {
+   "path": "hacks/n64.json",
+   "version": 1,
+   "sha256": "ad9aa4cac491fda462f25e3462cb19b1bdbb7f8c525eed6a784c6928ad2ccf37",
+   "bytes": 2565104,
+   "count": 3057
+  }
+ },
+ "lists": {}
+}
