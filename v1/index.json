@@ -1,6 +1,6 @@
 {
  "format": 1,
- "version": 5,
+ "version": 6,
  "updatedAt": "2026-12-30",
  "sources": {
   "romhackingcom": {
@@ -49,5 +49,14 @@
    "count": 3082
   }
  },
- "lists": {}
+ "lists": {},
+ "cheats": {
+  "gba": {
+   "path": "cheats/gba.json",
+   "version": 1,
+   "sha256": "daea887af2b126ab37435c864776dc7856d6544f51493ff2bf803dd129db2fb5",
+   "bytes": 1792,
+   "count": 2
+  }
+ }
 }
