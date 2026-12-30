@@ -34,3 +34,7 @@ copier header. 706 of the 718 Super Mario World patches in RAPatches that state 
 
 **`lists/<id>.json`**: see the [README](README.md#make-your-own-list). An item has `hack` (an id), or `title`, `system`
 and `page`; `note` is optional. Treat a list's words and links as untrusted text.
+
+**`cheats/<system>.json`** (optional, listed in `index.json` under `cheats`): `format`, `system`, `records`. A record has
+`hack` (an id), `title`, `source`, `page`, `credits`, `versions` and `crc32` (what the codes were made for, when known) and
+`cheats`: `desc`, `code`, `type` (`gs`, `ar`, `cb` or `raw`), `tested`, and `needs`: the `desc` of a master code in the same list.

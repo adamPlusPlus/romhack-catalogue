@@ -97,6 +97,8 @@ function alike(a, b) {
     }
     versions.sort((a, b) => (b.name || "").localeCompare(a.name || "", "en", { numeric: true }));
     const lang = translation ? files.map((x) => x.game).find(Boolean) : undefined;
+    // "Pokemon - FireRed Version - Radical Red" -> "Radical Red"
+    if (original) for (const n of said) if (n.title.toLowerCase().startsWith(original.toLowerCase() + " - ")) n.title = n.title.slice(original.length + 3);
     let title = translation ? (original || said[0].title || nameFrom(f.name)) + (lang ? ` (${lang})` : "") : (said.find((n) => n.title) || {}).title || nameFrom(f.name);
     if (f.kind === "improvement" && game && !plain(title).includes(plain(game))) title = `${game}: ${title}`;
     const authors = [...new Set(said.flatMap((n) => (n.author || "").split(/\s*,\s*/)).filter((a) => a && !/^(unknown|various|hack|aftermarket|demo|beta|final|fix(ed)?|.*(MSU-1|OST|edition|version|update).*)$/i.test(a)))].slice(0, 6);
@@ -144,7 +146,7 @@ function merge(list) {
   const rank = (r) => ["rhdc", "smwc", "ra", "rap", "libretro", "hand"].indexOf(r.id.split(":")[0]);
   list.sort((a, b) => rank(a) - rank(b) || byId(a, b));
   const names = (r) => r.versions.flatMap((v) => (v.result ? [v.result.crc32 && "c" + v.result.crc32, v.result.sha1 && "s" + v.result.sha1].filter(Boolean) : []));
-  const key = (r) => { const p = plain(r.title); return p.length >= 8 && r.base && r.base.title ? plain(r.base.title) + "|" + p : null; };
+  const key = (r) => { let p = plain(r.title); if (/^pokemon/i.test((r.base || {}).title || "")) p = "pokemon" + p.replace(/^pokemon/, "").replace(/version$/, ""); return p.length >= 8 && r.base && r.base.title ? plain(r.base.title) + "|" + p : null; };
   const count = new Map(); // title -> source -> how many
   for (const r of list) { const k = key(r); if (k) { const s = r.sources[0].id, c = count.get(k) || {}; c[s] = (c[s] || 0) + 1; count.set(k, c); } }
   const byHash = new Map(), byTitle = new Map(), out = [];
@@ -169,7 +171,7 @@ function merge(list) {
   for (const r of out) {
     const seen = new Set();
     r.versions = r.versions.filter((v) => { const k = v.result && v.result.crc32 && v.base ? v.base + ">" + v.result.crc32 : null; if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; });
-    if (r.sources.some((s) => s.id === "byhand")) r.versions.sort((a, b) => (b.name || "").localeCompare(a.name || "", "en", { numeric: true }));
+    if (/^rap?:/.test(r.id) || r.sources.some((s) => s.id === "byhand")) r.versions.sort((a, b) => (b.name || "").localeCompare(a.name || "", "en", { numeric: true }));
   }
   return out.sort(byId);
 }
@@ -195,6 +197,7 @@ function gamesOf(system, records) {
 }
 
 const prev = readJson("v1/index.json", { version: 0, files: {}, lists: {} });
+const writeOnly = (rel, d) => { fs.mkdirSync(path.dirname(path.join(ROOT, "v1", rel)), { recursive: true }); fs.writeFileSync(path.join(ROOT, "v1", rel), JSON.stringify(d) + "\n"); };
 const index = { format: 1, version: prev.version || 0, updatedAt: prev.updatedAt || today, sources: SOURCES, files: {}, lists: {} };
 const entry = (rel, old, more) => { const b = fs.readFileSync(path.join(ROOT, "v1", rel)), s = sha256(b); return { path: rel, version: old && old.sha256 === s ? old.version : ((old && old.version) || 0) + 1, sha256: s, bytes: b.length, ...more }; };
 const ids = new Map();
@@ -213,7 +216,13 @@ for (const f of fs.readdirSync(path.join(ROOT, "lists")).filter((f) => f.endsWit
   index.lists[id] = entry(`lists/${f}`, prev.lists[id], { name: l.name, curator: l.curator.name, count: l.items.length });
 }
 for (const f of fs.readdirSync(path.join(ROOT, "v1/lists"))) if (!index.lists[f.slice(0, -5)]) fs.unlinkSync(path.join(ROOT, "v1/lists", f));
-const same = (i) => JSON.stringify([i.sources, i.files, i.lists]);
+for (const system of Object.keys(systems)) { // cheats/<system>.json, written by the cheats collector
+  const c = readJson(`cheats/${system}.json`, null); if (!c) continue;
+  const wrong = require("./check-cheats.js")(c, system, ids, SOURCES); if (wrong.length) throw new Error(`cheats/${system}.json: ${wrong.slice(0, 10).join("; ")}`);
+  writeOnly(`cheats/${system}.json`, c);
+  (index.cheats = index.cheats || {})[system] = entry(`cheats/${system}.json`, (prev.cheats || {})[system], { count: c.records.length });
+}
+const same = (i) => JSON.stringify([i.sources, i.files, i.lists, i.cheats]);
 if (same(index) !== same(prev)) { index.version++; index.updatedAt = today; }
 fs.writeFileSync(path.join(ROOT, "v1/index.json"), JSON.stringify(index, null, 1) + "\n");
 console.log("version", index.version, Object.entries(index.files).map(([k, f]) => `${k} ${f.count} (${Math.round(f.bytes / 1024)} KB)`).join(", "), "lists", Object.keys(index.lists).length);

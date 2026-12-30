@@ -33,5 +33,6 @@ for (const f of fs.readdirSync(path.join(ROOT, "lists")).filter((f) => f.endsWit
   for (const m of checkList(l, f.slice(0, -5), ids)) bad.push(`lists/${f}: ${m}`);
 }
 if (only) for (const e of Object.values(only)) file(e);
+for (const [system, e] of Object.entries(index.cheats || {})) for (const m of require("./check-cheats.js")(file(e), system, ids, index.sources)) bad.push(`${e.path}: ${m}`);
 if (bad.length) { console.error(bad.slice(0, 20).join("\n") + (bad.length > 20 ? `\n… ${bad.length - 20} more` : "")); process.exit(1); }
 console.log("fine:", ids.size, "hacks");
